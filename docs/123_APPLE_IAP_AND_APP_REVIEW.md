@@ -171,6 +171,13 @@ complete record, and Apple expects the app to restore non-renewing access from i
    record for **this** business (a business with none cannot query anyone's history). This recovers older purchases of
    the same product that the device no longer shows.
 
+**The app killed after Apple charged, nothing ever saved on our server** (tested on MySQL). The first trusted
+transaction comes from whichever arrives first: (a) at the next launch StoreKit returns the unfinished transaction and
+the app delivers it; (b) Apple's `ONE_TIME_CHARGE` notification reaches the server with no app at all; (c) Restore
+purchases sends the device's latest transaction of that product. Each is verified, matched to the business by its
+`appAccountToken`, and recorded; from then on the server asks Apple's history, anchored on that record, for any older
+purchase of the same product.
+
 ### 4.3 Refunds and refund reversals — proposal, not implemented (D5)
 
 Today the server **records** a refund (`apple_transactions.status = refunded`, `branch_periods.refunded_at`) and a
@@ -216,17 +223,56 @@ but E1/E2 would keep months nobody paid for. Seat refunds follow the same rule o
 - **Audit:** every grant and refund keeps Apple's transaction ID on the period and the transaction row.
 - **Website side unchanged:** Bankily/Sedad proofs keep their approval flow and write `branch_periods` as today.
 
-## 5. iOS app
+### 4.5 Sandbox purchases on the production server (App Review, TestFlight) — implemented
 
-- Registration restored: `APP_SIGNUP_ENABLED` becomes true on iOS. Verification, the automatic trial on the first
-  store, and the welcome message stay as on Android.
-- A **Plans and access** screen (Owner): each store with its state and end, its seats, and "Add 1, 3 or 12 months"
-  buttons that open Apple's sheet. Already-paid time is shown before any purchase.
-- Waiting stores and seat requests show "Buy in the app" instead of "instructions on WhatsApp".
-- **Restore purchases** in that screen.
-- No mention of the website or of other prices in the app (3.1.3).
-- Account deletion stays in More → Account.
-- Library: `react-native-iap` or `expo-iap` (StoreKit 2). Needs a new native build (a development build first).
+App Review signs up a **fresh** business in the App Store build and buys with a **sandbox** Apple account against the
+**production** server; TestFlight testers do the same. A sandbox purchase costs nothing, so it must open the store for
+the test without ever becoming paid time. An allow-list of one review business would block exactly what Apple tests
+(a new account and its first purchase), so instead:
+
+- **Same purchase logic.** Intent, signature check, binding to the business and store, exactly-once, late delivery,
+  restore — the same code path as a real purchase.
+- **Separate entitlement.** On the production server (`APPLE_ENVIRONMENT=Production`) a Sandbox-signed transaction
+  grants **Sandbox access**: `branch_entitlements.sandbox_until` (migration 0140). It never writes `paid_until`, a
+  `branch_periods` row, the business's period end, the store's own-paid fee date, revenue or reports. A real payment
+  made later starts **now**, never after Sandbox days.
+- **Capped.** Each Sandbox grant runs at most `APPLE_SANDBOX_MAX_DAYS` (default 14) from the moment it is granted,
+  whatever the product's months.
+- **Switchable.** Production refuses Sandbox transactions unless `APPLE_ACCEPT_SANDBOX=1` (recorded `rejected:
+  sandbox_not_accepted`, re-evaluated if switched on later). Development and staging (`APPLE_ENVIRONMENT=Sandbox`) grant
+  paid time as production will, so the real rules are tested there.
+- **Visible.** The store list returns `sandboxUntil` apart from `paidUntil`; the transaction keeps
+  `environment = Sandbox`.
+
+Who can make Sandbox purchases against production: App Review, and people we invite to TestFlight. Anyone with a
+TestFlight build could open stores for 14 days at a time without paying — an accepted, bounded exposure while
+`APPLE_ACCEPT_SANDBOX=1`; switch it off between reviews if wanted.
+
+Precondition for release: production still runs `BRANCH_ENTITLEMENTS=shadow` (the business-wide period decides), so
+per-store purchases only take effect once branch entitlements are enforced. Deciding and deploying that is part of the
+release plan, not of this branch.
+
+## 5. iOS app (mobile branch `apple-iap`)
+
+Built on the branch; **not run on a device yet** (needs a development build with StoreKit, see §8).
+
+- **Registration restored on iOS:** `APP_SIGNUP_ENABLED` is on for every build (`lib/app-signup.ts`). Verification,
+  the automatic trial on the first store and the welcome stay as on Android.
+- **Plans and access** (`app/plans.tsx`, Owner, iOS only; opened from Store access and from a waiting store): every
+  store with its activity, state and the date it runs to, shown before anything can be bought; "Add 1 / 3 / 12 months"
+  at Apple's price from StoreKit; a confirmation that says where the months go ("active until 14 Jan — the 3 months are
+  added after that date") before Apple's sheet opens. Waiting stores are bought the same way. Seats: not offered
+  until D3.
+- **Purchases are never lost** (`lib/apple-iap/storekit.ts`, `components/billing/ApplePurchaseObserver.tsx`): the server
+  intent comes first and its token goes to Apple; a transaction is finished only after the server recorded it; at every
+  launch the unfinished ones are delivered again.
+- **Restore purchases** at the bottom of Plans and access (device transactions, then Apple's history on the server).
+- **Add a store** on iOS says the store is opened by buying its first months in Plans and access; nothing on iOS points
+  to WhatsApp, the website or another price (3.1.3). Android keeps today's wording.
+- Library: `expo-iap` 6.7 (StoreKit 2). Its Android side links Google Play Billing into the Android build too: check the
+  Android manifest before the next Android release (the app does not use it there).
+- Open: a store added in the app is an electronics store unless set otherwise; buying an agent or "both" store for a
+  waiting request needs the activity chosen when the store is added (today only the website/console sets it).
 
 ## 6. Decisions needed from the owner
 
@@ -243,7 +289,8 @@ but E1/E2 would keep months nobody paid for. Seat refunds follow the same rule o
 
 - **D3. Seat dating:** (a) a seat runs its own months from purchase (recommended: matches a fixed Apple price), or
   (b) a seat ends with its store's term (needs prorating, which Apple prices cannot do).
-- **D4. Several seats at once:** one purchase per seat (simplest), or consumable seat packs.
+- **D4. DECIDED 2026-12-08 — seats are bought one at a time** (one purchase per seat). Seat *duration* (D3) is still
+  open, so the server still refuses seat products.
 - **D5. Refund of a stacked term:** remove only the refunded months and pull later terms earlier (recommended), or
   keep later terms where they are.
 - **D6. Review business:** a new, ordinary (not test) business for App Review, with one store of each activity,
@@ -264,14 +311,15 @@ but E1/E2 would keep months nobody paid for. Seat refunds follow the same rule o
 
 | Kind | File (erp-backend) | Apple | Database | Status 2026-12-08 |
 |---|---|---|---|---|
-| Unit | `src/billing/apple/apple-purchase.spec.ts` | **Mocked** verifier | Mocked (in memory) | 19 pass |
-| Database | `src/billing/apple/apple-purchase.mysql.spec.ts` | **Mocked** verifier (hands back a decoded transaction) | Real MySQL 8.4, all 139 migrations | 12 pass on a local dev database |
+| Unit | `src/billing/apple/apple-purchase.spec.ts` | **Mocked** verifier | Mocked (in memory) | 20 pass |
+| Database | `src/billing/apple/apple-purchase.mysql.spec.ts` | **Mocked** verifier (hands back a decoded transaction) | Real MySQL 8.4, all 140 migrations | 16 pass on a local dev database |
 | Apple sandbox | `src/billing/apple/apple-sandbox.integration.spec.ts` | **Real** Apple sandbox, real signatures | Dev database | **Not run**: skipped until `APPLE_SANDBOX_TESTS=1` and the Account Holder's key exist |
 
 Only the third proves Apple's side. The first two prove our logic given a verified transaction: exactly once,
 concurrent deliveries, late delivery after expiry, a request opened by a website payment first, restore on reinstall,
 another device and sign-in, another business's transaction refused, history recovery anchored on our own record, refund
-and reversal recorded once.
+and reversal recorded once, the app killed after a charge with nothing on our server (first trusted transaction, then
+history), and Sandbox purchases on production (Sandbox access only, capped, never paid time; refused unless accepted).
 
 Sandbox run (after §7): a sandbox tester buys on a development build → `APPLE_SANDBOX_PURCHASE_ID`; buys the same product
 again → `APPLE_SANDBOX_REPEAT_ID`; refunds one from the device (sandbox refund) → `APPLE_SANDBOX_REFUNDED_ID`; then run
@@ -282,10 +330,11 @@ second device, Ask to Buy approval after a day (pending → late delivery), and 
 
 - **Account Holder:** Paid Applications Agreement, banking and tax; the 12 products; the In-App Purchase key; Server
   Notifications V2 URLs; sandbox testers (§7). Until then no genuine Apple test can run.
-- **D2** prices, **D3/D4** seats (seat purchases are refused by the server meanwhile), **D5** refund dating (§4.3),
+- **D2** prices, **D3** seat duration (seat purchases are refused by the server meanwhile; D4 decided: one at a time), **D5** refund dating (§4.3),
   **D6/D7** review business and reviewer sign-in (docs/124).
-- **iOS app:** not started — StoreKit 2 library, Plans and access screen, restore button, registration on iOS. Needs a
-  development build.
+- **iOS app:** built on mobile `apple-iap` (§5), not yet run on a device: needs a development build, the products in
+  App Store Connect and a sandbox tester.
+- **Production entitlements:** `BRANCH_ENTITLEMENTS=shadow` in production; per-store purchases need it enforced (§4.5).
 - **Deployment:** nothing deployed; migration 0139 is additive. Production accounts (including Test-boutique / the
   Dukan-test business) untouched.
 
@@ -293,3 +342,8 @@ second device, Ask to Buy approval after a day (pending → late delivery), and 
 
 A new iOS build (1.1.0) after the backend is deployed. The review notes are rewritten from §1 so that every feature,
 every purchase and every WhatsApp message is described.
+
+Mobile tests (branch `apple-iap`): `__tests__/apple-iap.test.tsx` (StoreKit faked: finish only after the server
+recorded; nothing finished on no answer / 5xx; unfinished delivered at launch; intent before Apple's sheet; restore
+sends every device transaction; the confirmation sentence) and `lib/apple-iap/products.test.ts` (catalogue matches the
+server's). Neither touches Apple: the genuine check is the sandbox run on a development build (§8).
