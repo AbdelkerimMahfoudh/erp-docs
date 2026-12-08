@@ -23,8 +23,9 @@ states a customer sees.
 **What the app is.** Dukan ERP is a management app for electronics shops and mobile-money agent counters in
 Mauritania. The shop's Owner and staff use it; customers of the shop never do. Languages: English, French, Arabic.
 
-**Sign-up (in the app).** Join → business name, owner name, phone number, password → a 6-digit code sent to that
-number on WhatsApp → the business is created with its first store and a **free 7-day trial on that first store**. Each
+**Sign-up (in the app).** Join → store name, owner name, then **Verify by WhatsApp** (phone number, code on
+WhatsApp) **or Verify by email** (email address, code by email; no phone number needed) and a password → a 6-digit code
+→ the business is created with its first store and a **free 7-day trial on that first store**. Each
 additional store has no trial. [How the reviewer tests sign-up: see Review access.]
 
 **Each store is subscribed separately**, by activity:
@@ -61,8 +62,11 @@ except the sign-up code):
 - daily and monthly business summaries (text, or a PDF report when amounts are included).
 None of them asks to pay inside the app or links into it.
 
-**Review access.** You can create a new business in the app (Join), verify it [method per §3.3], add a store and buy it
-with your sandbox account. Sandbox purchases on our server open the store for up to 14 days and are not counted as paid
+**Review access.** Two ways, neither needs anything from us:
+- **Sign in** to the prepared account: email `[review email]`, password `[review password]`.
+- **Or create a new business** in the app: Join → … → *Verify by email*, with any address you can read. The 6-digit
+  code arrives by email within a minute; it expires after 10 minutes and works once. Then add a store and buy it with
+  your sandbox account. Sandbox purchases on our server open the store for up to 14 days and are not counted as paid
 time; otherwise they behave exactly like real purchases. [Prepared business sign-in, per §3.2, if D6 is accepted.]
 
 ## 3. Reviewer access (D6/D7)
@@ -87,7 +91,7 @@ with: a store on its trial; a money-agent store paid on the website for one mont
 review business as a partner; an Owner and a cashier login. The existing Dukan-test / Test-boutique business is not used
 and not changed.
 
-### 3.3 Verification for App Review — options (D7, not implemented)
+### 3.3 Verification for App Review — options (D7: **A chosen** by the owner 2026-12-08, implemented on the branches)
 
 Sign-up today requires a WhatsApp number (since 0099) and sends a 6-digit code there. A reviewer has no access to a
 number we control and may have no WhatsApp. No universal fixed code and no hidden bypass are acceptable. Options:
@@ -100,8 +104,26 @@ number we control and may have no WhatsApp. No universal fixed code and no hidde
 | **D. SMS fallback** | Send the code by SMS when WhatsApp fails | Yes | An SMS provider able to reach international numbers | Cost, deliverability, a new channel for every customer |
 | **E. Demo video + prepared account only** | Reviewer signs in to §3.2; sign-up shown on video | No — sign-up is not tested | Nothing | What the owner asked to avoid |
 
-Recommendation: **B** (works for every reviewer, no change for customers, nothing hidden), with **A** as a later
-customer feature if email-only Owners are wanted anyway. Nothing is built until the owner chooses.
+**Decision (owner, 2026-12-08): A**, as a normal option for every customer, not a reviewer route.
+
+What was built (backend `apple-iap`, mobile `apple-iap`; not deployed):
+- Sign-up offers **Verify by WhatsApp** (default; what every released build sends) or **Verify by email**.
+- By email: the email is required and **no phone number is taken**. Reason: the phone number is the business's unique
+  WhatsApp identity and carries a WhatsApp consent. Storing an unproved number would let anyone claim someone
+  else's number, and would record a consent nobody proved. The Owner adds and verifies a WhatsApp number later from the
+  account; until then WhatsApp messages (summaries, reminders) do not reach them, and they are shown in the app instead.
+- Same code service as WhatsApp: 6 digits, 10-minute expiry, single use, 6 attempts, at most 5 sends per hour, stored
+  hashed. Refused with nothing saved when no email provider is on. Audited: `registration.verification_sent` and
+  `registration.verified`, each with the channel only (never the code or the address).
+- Verified locally end to end (2026-12-08): email sign-up → code by email (dev outbox) → Owner signed in, trial running.
+
+**Prepared review account (D6), no code issued by us:** we sign it up ourselves, before submission, through the same
+*Verify by email* flow, with a mailbox we control, and set its password. Apple signs in with email + password: password
+sign-in on a new device asks for no code. Its first store's 7-day trial will have ended by review time, which is what
+lets the reviewer see a purchase open a store.
+
+**Blocker:** production email is `EMAIL_CHANNEL=disabled` (last recorded; Brevo SMTP key to be rotated). Until it is
+`smtp`, the server refuses an email sign-up up front. Set and prove it before submission.
 
 ### 3.4 Restrictions to state in the notes (sandbox on production)
 
@@ -121,5 +143,6 @@ The notes say, plainly:
 - [ ] Sandbox purchase, restore and a website-paid store verified on the build the reviewer gets.
 - [ ] Production has `APPLE_ACCEPT_SANDBOX=1` (§3.4) and the Server Notifications URLs are set.
 - [ ] Branch entitlements enforced in production (docs/123 §4.5), so a bought store opens and a locked one stays locked.
-- [ ] The verification route chosen in §3.3 works for a number/address we do not otherwise use.
+- [ ] Production `EMAIL_CHANNEL=smtp` with a rotated Brevo key; an email sign-up proved with an address we do not otherwise use (including an iCloud address).
+- [ ] Prepared review account created by email sign-up; email + password in the notes; signs in on a fresh device.
 - [ ] Screenshots of Plans and access, a locked store and Restore purchases attached to the IAP products.
