@@ -2,6 +2,9 @@
 
 Status: READY_FOR_HANDOFF
 Owner: CLAUDE (local session, the owner's PC) — all four trees clean and pushed, 2026-11-07
+**email_signup_and_enforce_plan_2026-12-08 — NOT DEPLOYED.** Email sign-up (D7 = A) on backend `apple-iap` @ f8cce61 and
+mobile `apple-iap` @ f05ecc1 (draft PR erp-mobile#3). Needs production `EMAIL_CHANNEL=smtp` (currently recorded disabled)
+before use. BRANCH_ENTITLEMENTS stays `shadow`; plan in docs/125. Plans screenshots: docs/screenshots/plans-preview-2026-12-08.
 **apple_iap_2026-12-08 — NOT DEPLOYED, NOT SUBMITTED.** erp-backend `apple-iap` @ 857eb22, draft PR #3 (base
 post-build4): 0139 + 0140 (capped Sandbox access on production, APPLE_ACCEPT_SANDBOX=1, no company allow-list), restoreAll.
 erp-mobile `apple-iap` @ eea3a27 (base post-build4): signup restored, StoreKit, Plans screen — not run on a device.

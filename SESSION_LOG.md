@@ -13251,3 +13251,12 @@ backend d3c11a8; mobile e6773aa; docs b579ed3. The claim is `aff4afd`.
 - erp-mobile new branch `apple-iap` (base post-build4): expo-iap, signup restored on iOS, StoreKit bridge (finish only after server 200), launch observer, Plans screen, App Store wording on store requests. jest 572/572. Not run on a device.
 - docs/124 §3.3 lists verification options A–E for App Review (recommend B: reserved review number, one-time code from the console, audited); nothing built.
 - Release precondition: BRANCH_ENTITLEMENTS is `shadow` on production. Production untouched.
+
+## 2026-12-08 (evening) — email sign-up (D7 = A), enforce rollout plan, Plans screenshots (not deployed)
+- D7 decided by the owner: verify by email, a normal option for everyone. Backend `23d8583` (verifyBy=email: email only, no phone/consent; same code service; audited by channel), mobile `d0a471e`/`6d230cc`. Proven locally end to end (dev outbox): sign-up → code → Owner signed in; audit rows registration.verification_sent / registration.verified {channel: email}.
+- Production email last recorded `EMAIL_CHANNEL=disabled` (Brevo key rotation pending): email sign-up is refused there until `smtp` is set. Read-only SSH check refused (unknown host key), not bypassed.
+- docs/125 BRANCH_ENTITLEMENTS plan + backend `f8cce61` comparison script (copy only). Dev DB: 155/406 stores change under enforce, none open→closed. Build 6 handles enforce refusals (4/4); TestFlight builds 3–5 show them as "permission". Production stays `shadow`.
+- Mobile `e8b9789`: Plans names no trial; access guard allows only plans.* to sell; `expo-iap` allowlisted. `f05ecc1` enforce compat test. Draft mobile PR AbdelkerimMahfoudh/erp-mobile#3.
+- Mobile checks: jest 578/578, tsc 0, lint 0 errors; node-run files 145/148 (access-boundary 2 CRLF checks and receive-outcome fail on base too; category-label needs ../erp-backend).
+- Screenshots: docs/screenshots/plans-preview-2026-12-08 (web build, local server, sample prices). Open: Arabic Plans shows the store's Latin name.
+- Open: D2 pricing, D3 seat duration, D5 refunds, D6 review business. Nothing deployed or submitted.
