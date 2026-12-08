@@ -43,7 +43,7 @@ sees each store's state and paid-until date, then buys more time for that one st
 - Electronics store — 1, 3 or 12 months (`mr.tsxmr.dukanerp.store.electronics.1m/.3m/.12m`)
 - Money-agent store — 1, 3 or 12 months (`…store.agent.*`)
 - Store doing both — 1, 3 or 12 months (`…store.both.*`)
-- Extra seat at a store — 1, 3 or 12 months (`…seat.*`) [only if D3/D4 settle before submission]
+- Extra seat at a store, one seat per purchase — 1, 3 or 12 months (`…seat.*`) [only if D3, seat duration, is settled before submission]
 A purchase made while a store is paid adds its months after the current end; the app shows that end before Apple's
 sheet opens. A new store added in the app opens **locked** and is opened by buying its first months. *Restore
 purchases* is in Plans and access; access is kept on the Dukan account, so signing in on another device shows it.
@@ -61,32 +61,57 @@ except the sign-up code):
 - daily and monthly business summaries (text, or a PDF report when amounts are included).
 None of them asks to pay inside the app or links into it.
 
-**Review access.** [§3 — filled in once D6/D7 are decided.]
+**Review access.** You can create a new business in the app (Join), verify it [method per §3.3], add a store and buy it
+with your sandbox account. Sandbox purchases on our server open the store for up to 14 days and are not counted as paid
+time; otherwise they behave exactly like real purchases. [Prepared business sign-in, per §3.2, if D6 is accepted.]
 
-## 3. Reviewer access (D6/D7 — to prepare at release, not now)
+## 3. Reviewer access (D6/D7)
 
-Proposed, without any bypass of billing:
+### 3.1 What the reviewer can do — a fresh account and its first purchase
 
-- A new ordinary business, "Dukan Review", created through the normal sign-up on a TSX-MR phone number the owner
-  controls, **a few days before submission** (so the trial still runs when review starts — review has taken up to
-  14 days, so the notes also say what an expired trial looks like and how to buy).
-- Stores, with real entitlements:
-  1. *Review Electronics* — first store, on its trial;
-  2. *Review Agent* (money agent) — paid on the website for 1 month by the owner (shows external access in iOS);
-  3. *Review Both* — added in the app, **locked**, to be bought with a sandbox account;
-  4. one store whose access has ended, to show the ended screens and renewal.
-- Sample data in each store (stock, sales, a closing, agent transactions, a loan and a consignment with a second
-  review business so partner features have something to show).
-- Sign-in for the reviewer: Owner phone + password of "Dukan Review", plus a second user (a cashier) to show roles.
-- **D7 — testing sign-up without our WhatsApp:** options (a) the reviewer uses the prepared business only and we
-  describe sign-up with screenshots; (b) a reviewer-only fixed verification code for one documented phone number
-  (affects verification only, never billing). Recommended: (a), unless Apple asks.
-- Purchases: App Review buys with sandbox accounts against the production server. Implemented on `apple-iap`:
-  with `APPLE_ACCEPT_SANDBOX=1` production also verifies Sandbox-signed transactions, and grants them **only** to the
-  businesses in `APPLE_SANDBOX_COMPANY_IDS` (the review business). A TestFlight tester's free sandbox purchase on any
-  other business is recorded and refused (`sandbox_not_allowed`). The reviewer still goes through the real purchase.
-- **Untouched:** the existing Dukan-test / Test-boutique business stays as it is (test flag, banner). It is not used
-  for review.
+The reviewer can test the whole journey on the App Store build, with no test-account switch:
+
+1. **Sign up** in the app (a new business) and verify it — see §3.3 for how the code reaches the reviewer.
+2. The first store starts its **7-day trial**.
+3. **Add a store** (Store list → Add a store). It opens *Not opened yet*.
+4. **Buy** its first months in Plans and access with the **sandbox** Apple account App Review uses.
+5. The store opens; **Restore purchases** shows the purchase as already recorded.
+
+For depth, the prepared business (§3.2) shows what a fresh account cannot: a store paid on the website, an ended
+store, partner features, data.
+
+### 3.2 Prepared business (optional, D6)
+
+An ordinary business ("Dukan Review", `is_test = false`) created through normal sign-up a few days before submission,
+with: a store on its trial; a money-agent store paid on the website for one month; an ended store; sample data; a second
+review business as a partner; an Owner and a cashier login. The existing Dukan-test / Test-boutique business is not used
+and not changed.
+
+### 3.3 Verification for App Review — options (D7, not implemented)
+
+Sign-up today requires a WhatsApp number (since 0099) and sends a 6-digit code there. A reviewer has no access to a
+number we control and may have no WhatsApp. No universal fixed code and no hidden bypass are acceptable. Options:
+
+| | How | Real verification? | What it needs | Weakness |
+|---|---|---|---|---|
+| **A. Email code** | Sign-up accepts an email address instead of a WhatsApp number; the 6-digit code goes by email (the email channel and its verification template already exist; Brevo SMTP is configured for production). | Yes — the reviewer receives a code at their own address | A product decision to allow email-only Owners again (0099 made WhatsApp mandatory); WhatsApp messages then do not reach that Owner until they add a number | Email delivery to Apple's addresses must be checked; Owners could avoid giving a WhatsApp number |
+| **B. Reserved review number with a one-time code** | The Super Admin, in the console, reserves ONE phone number for review and issues a single-use code for it, valid for N days; the review notes give both. Signing up with that number accepts that code (and only that one, once); every other number is unchanged. Audited, visible in the console, revocable. | Verification of a number we own, by a code we issued — documented, not hidden | Console screen + one table; issue just before submission; revoke after | The code is a credential in the notes (App Review notes are private to Apple); one sign-up per code |
+| **C. Reviewer's own WhatsApp** | Notes ask the reviewer to use a number with WhatsApp | Yes | Nothing | Unreliable: reviewers often cannot, and reject for it |
+| **D. SMS fallback** | Send the code by SMS when WhatsApp fails | Yes | An SMS provider able to reach international numbers | Cost, deliverability, a new channel for every customer |
+| **E. Demo video + prepared account only** | Reviewer signs in to §3.2; sign-up shown on video | No — sign-up is not tested | Nothing | What the owner asked to avoid |
+
+Recommendation: **B** (works for every reviewer, no change for customers, nothing hidden), with **A** as a later
+customer feature if email-only Owners are wanted anyway. Nothing is built until the owner chooses.
+
+### 3.4 Restrictions to state in the notes (sandbox on production)
+
+The notes say, plainly:
+- Purchases made with a sandbox Apple account are accepted by our production server and open the store immediately, as
+  a real purchase would, through the same purchase process.
+- Because they cost nothing, sandbox purchases give **Sandbox access**: at most 14 days from the purchase, whatever
+  months were bought, and they are never counted as paid time. A store bought in sandbox shows its access date like any
+  other.
+- Nothing else differs: no test mode, no hidden switch, no separate build.
 
 ## 4. Checks before submission
 
@@ -94,6 +119,7 @@ Proposed, without any bypass of billing:
 - [ ] The build has no screen missing from §2 (walk `mobile/app/` route list against §2).
 - [ ] WhatsApp list matches the approved Meta templates and the senders set in production.
 - [ ] Sandbox purchase, restore and a website-paid store verified on the build the reviewer gets.
-- [ ] Production has `APPLE_ACCEPT_SANDBOX=1` and the review business in `APPLE_SANDBOX_COMPANY_IDS` (§3); the
-      Server Notifications URLs are set.
+- [ ] Production has `APPLE_ACCEPT_SANDBOX=1` (§3.4) and the Server Notifications URLs are set.
+- [ ] Branch entitlements enforced in production (docs/123 §4.5), so a bought store opens and a locked one stays locked.
+- [ ] The verification route chosen in §3.3 works for a number/address we do not otherwise use.
 - [ ] Screenshots of Plans and access, a locked store and Restore purchases attached to the IAP products.
