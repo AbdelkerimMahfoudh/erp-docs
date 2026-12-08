@@ -2,6 +2,10 @@
 
 Status: READY_FOR_HANDOFF
 Owner: CLAUDE (local session, the owner's PC) — all four trees clean and pushed, 2026-11-07
+**apple_iap_groundwork_2026-12-08 — NOT DEPLOYED, NOT SUBMITTED.** erp-backend `apple-iap` @ fa32c47, draft PR #3 (base
+post-build4); docs/123 + docs/124. Open: D2 prices, D3/D4 seats, D5 refund dating, D6/D7 review business; Account Holder
+steps (Paid Apps agreement, 12 products, IAP key, Server Notifications V2 URLs, sandbox testers); iOS app side not started.
+Local dev only: MySQL 8.4.7 started by hand on the owner PC, databases phonestore/phonestore_shadow (no production data).
 **production_0132_deploy_2026-11-07 — BACKEND 80c8f2c DEPLOYED (owner-approved; replaces older state where they differ).**
 - **Deployed:** erp-api:80c8f2c (built 2026-11-07T16:42:10Z) to erp-production; migrations 0130, 0131, 0132 applied (131/131,
   none pending/missing). Rollback target `erp-api:37856b3`; rollback floors 0130/0131/0132 all 0 → rollback still

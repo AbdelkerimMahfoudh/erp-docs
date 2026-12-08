@@ -13237,3 +13237,10 @@ backend d3c11a8; mobile e6773aa; docs b579ed3. The claim is `aff4afd`.
 - Meta approved dukan_daily_report_pdf and dukan_monthly_report_pdf (EN/FR/AR, Utility). Apple 1.0 still Waiting for Review (~72 h).
 - Deployed backend `ce9f33a` (owner-approved): backup phonestore-20261111T024228Z, 15/15 smoke, rollback target erp-api:5c7a984. Set WHATSAPP_TEMPLATE_CLOSING_SUMMARY_PDF=dukan_daily_report_pdf and WHATSAPP_TEMPLATE_CLOSING_MONTHLY_PDF=dukan_monthly_report_pdf (previous api.env.pre-report-pdf-20261111).
 - Controlled test to the Dukan-test owner (Store-test, AR): daily PDF for 2026-11-08 (103 KB) and monthly 2026-11 (88 KB) made in the container and sent; dedupe keys suffixed :pdftest1.
+
+## 2026-12-08 — Apple In-App Purchase groundwork (not deployed, not submitted)
+- Owner decision D1: non-renewing subscriptions. Design docs/123 (5.6 cause kept as a hypothesis), review notes draft docs/124.
+- erp-backend branch `apple-iap`, draft PR AbdelkerimMahfoudh/erp-backend#3 (base post-build4): migration 0139 (additive), 12-product catalogue, intents/transactions/restore/notifications endpoints, exactly-once grants, late/pending purchases never refused for lateness, restore from server records + Apple history (NON_RENEWABLE), Sandbox grants on production only for the review business. Refunds recorded but access unchanged (D5 open). Seats refused (D3/D4 open).
+- Tests: unit 19 and real-MySQL 12 pass on a local dev database (Apple verifier mocked); genuine Apple sandbox suite written, NOT run (needs the Account Holder's IAP key, products and sandbox purchases).
+- Admin console change-password (backend 0e08af1, console 44d1a274/27aa5014 on `admin-change-password`) committed earlier, not deployed.
+- Production untouched, including the Dukan-test / Test-boutique business. No App Store submission.
