@@ -2,10 +2,13 @@
 
 Status: READY_FOR_HANDOFF
 Owner: CLAUDE (local session, the owner's PC) — all four trees clean and pushed, 2026-11-07
-**apple_iap_groundwork_2026-12-08 — NOT DEPLOYED, NOT SUBMITTED.** erp-backend `apple-iap` @ fa32c47, draft PR #3 (base
-post-build4); docs/123 + docs/124. Open: D2 prices, D3/D4 seats, D5 refund dating, D6/D7 review business; Account Holder
-steps (Paid Apps agreement, 12 products, IAP key, Server Notifications V2 URLs, sandbox testers); iOS app side not started.
-Local dev only: MySQL 8.4.7 started by hand on the owner PC, databases phonestore/phonestore_shadow (no production data).
+**apple_iap_2026-12-08 — NOT DEPLOYED, NOT SUBMITTED.** erp-backend `apple-iap` @ 857eb22, draft PR #3 (base
+post-build4): 0139 + 0140 (capped Sandbox access on production, APPLE_ACCEPT_SANDBOX=1, no company allow-list), restoreAll.
+erp-mobile `apple-iap` @ eea3a27 (base post-build4): signup restored, StoreKit, Plans screen — not run on a device.
+docs/123 + docs/124. D4 decided (one seat per purchase). Open: D2 prices, D3 seat duration, D5 refunds, D6 review business,
+D7 review verification route (options in docs/124 §3.3, recommend B, nothing built); BRANCH_ENTITLEMENTS enforcement
+before release; Account Holder steps (Paid Apps agreement, products, IAP key, Server Notifications V2, sandbox testers).
+Local dev only: MySQL 8.4.7 started by hand on the owner PC, databases phonestore/phonestore_shadow at 0140 (no production data).
 **production_0132_deploy_2026-11-07 — BACKEND 80c8f2c DEPLOYED (owner-approved; replaces older state where they differ).**
 - **Deployed:** erp-api:80c8f2c (built 2026-11-07T16:42:10Z) to erp-production; migrations 0130, 0131, 0132 applied (131/131,
   none pending/missing). Rollback target `erp-api:37856b3`; rollback floors 0130/0131/0132 all 0 → rollback still

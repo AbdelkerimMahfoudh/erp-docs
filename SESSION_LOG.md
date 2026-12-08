@@ -13244,3 +13244,10 @@ backend d3c11a8; mobile e6773aa; docs b579ed3. The claim is `aff4afd`.
 - Tests: unit 19 and real-MySQL 12 pass on a local dev database (Apple verifier mocked); genuine Apple sandbox suite written, NOT run (needs the Account Holder's IAP key, products and sandbox purchases).
 - Admin console change-password (backend 0e08af1, console 44d1a274/27aa5014 on `admin-change-password`) committed earlier, not deployed.
 - Production untouched, including the Dukan-test / Test-boutique business. No App Store submission.
+
+## 2026-12-08 (later) — sandbox for fresh accounts, terminated-app restore, iOS screens (not deployed, not submitted)
+- D4 decided: one seat per purchase. Seat duration (D3), pricing (D2), refunds (D5), prepared review business (D6), review verification route (D7) still open.
+- erp-backend `apple-iap` (PR #3): e5fbf95 business type in listings; fd102d6 migration 0140 `sandbox_until` — Sandbox purchases on production give capped Sandbox access (APPLE_SANDBOX_MAX_DAYS, default 14), never paid time/periods/subscription end, only with APPLE_ACCEPT_SANDBOX=1; company allow-list removed so a fresh account can sign up and buy; 857eb22 restoreAll (device first, then Apple history) + terminated-app tests. Unit 20, MySQL 16 pass.
+- erp-mobile new branch `apple-iap` (base post-build4): expo-iap, signup restored on iOS, StoreKit bridge (finish only after server 200), launch observer, Plans screen, App Store wording on store requests. jest 572/572. Not run on a device.
+- docs/124 §3.3 lists verification options A–E for App Review (recommend B: reserved review number, one-time code from the console, audited); nothing built.
+- Release precondition: BRANCH_ENTITLEMENTS is `shadow` on production. Production untouched.
