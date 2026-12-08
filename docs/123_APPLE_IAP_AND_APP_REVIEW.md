@@ -295,8 +295,8 @@ Built on the branch; **not run on a device yet** (needs a development build with
   keep later terms where they are.
 - **D6. Review business:** a new, ordinary (not test) business for App Review, with one store of each activity,
   sample data, one running trial and one expired store to buy. Accept? (docs/124 §3)
-- **D7. Reviewer sign-in and verification:** how the reviewer signs in and tests signup without our WhatsApp code
-  (docs/124 §3). No billing state may be bypassed.
+- **D7. DECIDED (owner, 2026-12-08): verify by email (option A),** a normal sign-up option for everyone, built on the
+  branches (docs/124 §3.3). The prepared review account signs in with email + password. No billing state is bypassed.
 
 ## 7. Steps that need the Account Holder (Apple)
 
@@ -331,7 +331,8 @@ second device, Ask to Buy approval after a day (pending → late delivery), and 
 - **Account Holder:** Paid Applications Agreement, banking and tax; the 12 products; the In-App Purchase key; Server
   Notifications V2 URLs; sandbox testers (§7). Until then no genuine Apple test can run.
 - **D2** prices, **D3** seat duration (seat purchases are refused by the server meanwhile; D4 decided: one at a time), **D5** refund dating (§4.3),
-  **D6/D7** review business and reviewer sign-in (docs/124).
+  **D6** review business (docs/124). **Production email** is `disabled`: email sign-up (D7) needs `EMAIL_CHANNEL=smtp`.
+  **BRANCH_ENTITLEMENTS** stays `shadow` until docs/125 is carried out.
 - **iOS app:** built on mobile `apple-iap` (§5), not yet run on a device: needs a development build, the products in
   App Store Connect and a sandbox tester.
 - **Production entitlements:** `BRANCH_ENTITLEMENTS=shadow` in production; per-store purchases need it enforced (§4.5).
