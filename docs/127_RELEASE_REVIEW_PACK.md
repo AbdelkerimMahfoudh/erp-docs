@@ -1,9 +1,9 @@
 # 127 — Release review pack (2026-12-09)
 
-**Status:** for review. Nothing is deployed or submitted. The CI audit gate is **unchanged** until §1 is approved.
+**Status:** for review. Nothing is deployed or submitted. §1 is approved and applied; §4 is still open.
 Background: docs/123 (IAP design), docs/125 (per-store rollout), docs/126 (preparation and CI).
 
-## 1. Proposed exception: unzipper (FOR REVIEW: the gate is not changed yet)
+## 1. Exception: unzipper (approved 2026-12-09, applied in CI)
 
 ### 1.1 What is excepted, exactly
 
@@ -31,7 +31,7 @@ Background: docs/123 (IAP design), docs/125 (per-store rollout), docs/126 (prepa
 6. The fix is not compatible: overriding to unzipper 0.12.5 breaks exceljs's streaming reader
    (`Cannot read properties of undefined (reading 'sheets')`), while the same test passes on 0.10.14.
 
-### 1.3 Regression check (written, uncommitted, passing locally: 5 tests)
+### 1.3 Source-pattern guard (`34f9dc9`)
 
 `src/imports/unzipper-exposure.spec.ts` fails the unit job if any application module:
 - imports `unzipper` (in any form);
@@ -41,10 +41,17 @@ Background: docs/123 (IAP design), docs/125 (per-store rollout), docs/126 (prepa
 
 A self-test proves each pattern catches a sample.
 
-### 1.4 Proposed gate change (not applied)
+**What this proves and what it does not.** This is a guard against the known ways in: it matches source patterns. It
+is **not** proof that arbitrary code cannot reach `Extract` or `Open.*().extract`. It would miss a dynamic `require`
+built from a string, an alias, or a new dependency that calls unzipper itself. The evidence for the exception is the
+review in §1.2. The guard stops the known regressions, and the 2027-03-09 review repeats §1.2 against the tree as it
+is then.
 
-Today the gate is `npm audit --omit=dev --audit-level=high` in `.github/workflows/security.yml`. The proposal replaces it
-with `node scripts/audit-gate.js`, which reads `npm audit --omit=dev --json` and a reviewed file, `audit-exceptions.json`:
+### 1.4 Gate (`7714223`, workflow `3112846`)
+
+The workflow step `npm audit --omit=dev --audit-level=high` is replaced by two steps: the gate's own tests
+(`node --test scripts/audit-gate.test.js`) and the gate itself (`node scripts/audit-gate.js`). The gate reads
+`npm audit --omit=dev --json`, the lockfile, and the reviewed file `audit-exceptions.json`:
 
 ```json
 [
@@ -52,28 +59,56 @@ with `node scripts/audit-gate.js`, which reads `npm audit --omit=dev --json` and
     "advisory": "GHSA-2756-j7rr-9464",
     "package": "unzipper",
     "version": "0.10.14",
-    "via": "exceljs@4.4.0",
-    "evidence": "docs/127 §1.2; regression check src/imports/unzipper-exposure.spec.ts",
+    "allowDerived": [{ "package": "exceljs", "version": "4.4.0" }],
+    "evidence": "docs/127 §1.2; source-pattern guard src/imports/unzipper-exposure.spec.ts",
     "reviewBy": "2027-03-09",
     "removeWhen": "exceljs ships a release whose unzipper is >= 0.12.4 and its streaming reader works, or exceljs is replaced"
   }
 ]
 ```
 
-Gate rules:
+**Rules:**
+- **Exact match.** A high or critical advisory passes only if an entry matches its GHSA ID, its package and the
+  package's installed version, read from the lockfile. A matching ID on a different package does not count.
+- **Derived findings.** `exceljs`'s derived high passes only when both of these hold:
+  - the entry names `exceljs@4.4.0` in `allowDerived`;
+  - every high or critical cause behind it is itself excepted.
 
-- Any high or critical advisory **fails**, unless an entry matches its **advisory ID, package and installed version
-  exactly**.
-- `exceljs`'s derived high is allowed **only** while every high or critical item behind it is a matched exception.
-  Any new advisory on exceljs, archiver or uuid still fails.
-- An entry **fails** when its `reviewBy` date has passed, when the installed version differs (an upgrade has to be
-  reviewed again), or when it no longer matches anything (stale entries are removed).
-- Dev-only advisories are not in this gate today (`--omit=dev`), and the proposal doesn't change that. The
-  @nestjs/cli findings stay as recorded in docs/126 §6.2.
-- The script prints each exception it applied, so the CI log shows it on every run.
+  Any new advisory of its own, or archiver or uuid becoming high, fails the gate.
+- **Expiry.** The gate fails the day after `reviewBy`.
+- **Version drift.** It fails when unzipper or exceljs is installed at any other version.
+- **Stale exception.** It fails when the entry no longer matches any finding.
+- **Fails closed.** It fails when:
+  - npm audit cannot run or exits with an unexpected code;
+  - its output is not JSON, or contains an `error`;
+  - the report is not `auditReportVersion` 2;
+  - an entry, advisory or severity has an unrecognised shape;
+  - the metadata counts disagree with the findings listed;
+  - an installed version is unknown or not unique;
+  - the exceptions file has a missing or unknown field.
+- **Logging.** Each exception applied is printed on every run.
+- **Scope.** Dev-only advisories are still outside this gate. The @nestjs/cli findings stay as recorded in docs/126 §6.2.
 
-**Review date:** 2027-03-09 (three months).
-**Removal condition:** as `removeWhen` says. Checking for a new exceljs release is part of the review.
+**Tests** (`scripts/audit-gate.test.js`, 17 pass). They check that:
+- the reviewed finding passes, and the committed file passes;
+- these fail:
+  - an unrelated high finding;
+  - an unrelated critical finding;
+  - a mixed finding: the reviewed advisory plus a new one on unzipper, a new advisory of exceljs's own, or a parent
+    turning high;
+  - a derived finding that no entry names;
+  - a derived finding at another version;
+  - an expired entry (the review date itself still passes);
+  - version drift;
+  - a stale entry;
+  - an ID on the wrong package;
+  - malformed entries;
+  - ten kinds of malformed or error audit output;
+  - an unknown installed version;
+  - npm audit that cannot run.
+
+**Review date:** 2027-03-09.
+**Removal condition:** as `removeWhen` says. The review checks for a new exceljs release and repeats §1.2.
 
 ## 2. Genuine Apple sandbox purchases: exact setup still needed
 
@@ -141,38 +176,89 @@ Steps 3–5 need your go-ahead for a staging deployment.
 
 ## 4. Decisions to settle (D2, D3, D5)
 
-### D2 — Apple prices
+All dates below are in one year, at the store's local time. "Locked" means the store is past its end date. Its data is
+kept and nothing is deleted.
 
-| Choice | Electronics 1 m | What Dukan keeps (15%) | Note |
+### D2 — Apple prices (proceeds are ESTIMATES)
+
+| Choice | Electronics 1 m | Estimated amount Dukan keeps | Note |
 |---|---|---|---|
-| **A. Same as the website** | $14.99 (≈ 598 MRU) | ≈ 508 MRU (85% of 600) | the same price everywhere; Apple's share comes out of the margin |
-| **B. Covers the commission** | $17.99 (≈ 718 MRU) | ≈ 610 MRU (≈ the website price) | iPhone owners pay about 20% more |
+| **A. Same as the website** | $14.99 (≈ 598 MRU) | ≈ 508 MRU at 15%, ≈ 420 MRU at 30% | the same price everywhere; Apple's share comes out of the margin |
+| **B. Covers the commission** | $17.99 (≈ 718 MRU) | ≈ 610 MRU at 15%, ≈ 503 MRU at 30% | iPhone owners pay about 20% more |
 
-Full table for A: docs/126 §1.1. At 30% (not in the Small Business Program), A keeps about 420 MRU.
+The proceeds figures are **estimates only**. They assume all of the following, and none is confirmed yet:
+- **Storefront price:** the dollar tier is what the Mauritania storefront (or the buyer's storefront) actually shows.
+  Apple sets local prices per storefront from the base price you choose.
+- **Commission:** 15% assumes the Small Business Program application is accepted. Without it, the rate is 30%.
+- **Taxes:** Apple deducts any tax it collects in the buyer's storefront before calculating proceeds. The estimates
+  assume no deduction.
+- **Conversion:** 39.9 MRU per USD, a rate from December 2026. Apple pays in the currency of your bank account, at its
+  own rate, on the payment date.
+
+These are confirmed when App Store Connect shows the price per storefront and the proceeds for each product (§2, step 6),
+and when the first financial report arrives. Full table: docs/126 §1.1.
 
 ### D3 — Seat duration (one seat per purchase, as decided)
 
-The store runs until **15 March**. On **10 January** the Owner buys "Extra seat · 1 month".
+**Main case.** The store runs to **15 Mar**. On **10 Jan** the Owner buys "Extra seat · 1 month".
 
-| Choice | The seat runs | On 10 February | Price |
-|---|---|---|---|
-| **A. Its own months** (recommended) | 10 Jan → 10 Feb | the seat ends while the store runs on; if over the limit, the Owner picks who moves (nobody is deleted) | fixed, as Apple requires |
-| **B. With the store's term** | 10 Jan → 15 Mar | — | the buyer gets 2 months and 5 days for a 1-month price, unless the price varies, which Apple cannot do |
+| Choice | The seat runs | What happens on 10 Feb |
+|---|---|---|
+| **A. The seat's own term** (recommended) | 10 Jan → 10 Feb | The seat ends while the store runs on. If the store is now over its user limit, the Owner picks who keeps access. Nobody is deleted. |
+| **B. Same end date as the store** | 10 Jan → 15 Mar | Nothing. The buyer gets 2 months and 5 days for the price of 1. A store renewal would extend every seat again, so a seat's price no longer matches what it buys. Apple prices are fixed per product, so this cannot be priced per day. |
+
+**When the seat's own term runs past the store's end** (only under A). On **10 Feb** the Owner buys "Extra seat ·
+3 months", so the seat runs 10 Feb → **10 May**. The store still ends **15 Mar**. The Owner renews the store on **1 Apr**
+for 1 month, so it then runs 1 Apr → **1 May**.
+
+| Sub-choice | 15 Mar → 1 Apr (store locked) | 1 Apr → 1 May | 1 May → 10 May (store locked again) | Seat's last day |
+|---|---|---|---|---|
+| **A1. The seat keeps its dates** (recommended) | The seat cannot be used, because the store is locked. Its clock keeps running. | Seat in use | Seat unusable. If the store is renewed on 5 May, the seat works 5 → 10 May. | **10 May** |
+| **A2. Seat time pauses while the store is locked** | Paused for 17 days | Seat in use | Paused again from 1 May, with 26 days left (10 Feb → 15 Mar and 1 Apr → 1 May used 63 of the seat's 89 days). | 26 days after the next renewal. If renewed on 5 May: **31 May** |
+| **A3. Sell only seats that fit inside the store's term** | — | — | — | On 10 Feb the store has 1 month and 5 days left, so only "1 month" is offered (10 Feb → 10 Mar). 3 m and 12 m stay hidden until the store is renewed. |
+
+- **A1** is simple and matches what the receipt says. The cost is that seat days pass while the store is locked.
+- **A2** gives back every seat day. The cost is a moving end date that is harder to explain, plus more code and
+  testing.
+- **A3** avoids the overlap. The cost is that it adds a rule to the purchase screen, and the store's term itself can
+  still be shortened later by a refund (D5).
+
+Whichever is chosen, the seat's dates are shown on the Plans screen.
 
 ### D5 — Refund of an Apple purchase followed by later payments
 
-The store runs until **1 February**.
-- On **5 Jan**, Apple: +3 months, so it runs to 1 May.
-- On **20 Jan**, Bankily: +1 month, so it runs to 1 June.
-- On **25 Jan**, Apple refunds the 5 Jan purchase.
+**Main case.**
 
-| Choice | Result | For the Owner |
+| Date | Event | Store's end afterwards |
 |---|---|---|
-| **A. Remove only the refunded months, and pull later ones earlier** (recommended) | the Bankily month runs 1 Feb → 1 Mar | keeps exactly what was paid for, with no gap |
-| **B. Leave later months where they are** | locked 1 Feb → 1 May, then open 1 May → 1 Jun | a 3-month lockout despite a valid Bankily payment |
+| (start) | — | **1 Feb** |
+| **5 Jan** | Apple purchase, Electronics 3 months, appended at the end: 1 Feb → 1 May | 1 May |
+| **20 Jan** | Bankily payment, Electronics 1 month, appended at the end: **1 May → 1 Jun**. The app shows this end date at payment time. | 1 Jun |
+| **25 Jan** | Apple refunds the 5 Jan purchase. Its period 1 Feb → 1 May has not started yet. | depends on the choice |
 
-Either way, if Apple **reverses** the refund, the 3 months come back at the store's current end. Website refunds
-(Bankily/Sedad) keep their manual process. Until D5 is decided, a refund is recorded but access does not change.
+| Choice | Bankily month runs | Open | Locked | For the Owner |
+|---|---|---|---|---|
+| **A. Move later payments earlier** | **1 Feb → 1 Mar** | to 1 Mar | from 1 Mar | No gap, but the paid month ends **3 months earlier** than the 1 Jun shown at payment. An Owner who paid "for May" loses May. |
+| **B. Keep each payment's original dates** | **1 May → 1 Jun** (as paid) | to 1 Feb, then 1 May → 1 Jun | 1 Feb → 1 May, and from 1 Jun | Exactly the dates shown at payment, but a 3-month gap where the store is locked. |
+| **C. Keep the original dates, and let the Owner start the month now** | 1 May → 1 Jun, or, if the Owner chooses "start now" on 25 Jan, **1 Feb → 1 Mar** | as B, or as A | as B, or as A | The Owner decides. It needs one more screen (or a support action) and a record of the choice. |
+
+**The same refund later, after some Apple time was used.** Same purchases, but Apple refunds on **25 Feb**. The store
+used the Apple time from 1 Feb to 25 Feb.
+
+| Choice | Result |
+|---|---|
+| **A** | The Bankily month moves to 1 Feb → 1 Mar. 24 of its days have already passed, so the store **locks on 1 Mar**. |
+| **B** | The store **locks on 25 Feb** (the refund date). It opens again 1 May → 1 Jun. |
+| **C** | As B. If the Owner chooses "start now" on 25 Feb, the month runs **25 Feb → 25 Mar**, a full month from the choice. |
+
+**For every choice:**
+- If Apple **reverses** the refund (for example on 10 Mar), the 3 months are added back at the store's end as it
+  stands that day. Under B, that is 1 Jun → 1 Sep.
+- Website refunds (Bankily/Sedad) keep their manual process.
+- Until D5 is decided, a refund is recorded but access does not change.
+
+C is the most flexible, B is the most literal and A is the simplest to explain. No choice is recommended until you
+decide what an Owner is promised at payment time: a fixed set of dates, or a number of months.
 
 ### D6 — Review business
 
