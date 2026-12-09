@@ -118,7 +118,7 @@ and refuses `NODE_ENV=production`. **It is run against a copy, never the live da
    and each store whose state is `locked`/`suspended`.
 4. Destroy the copy. No account is written to.
 
-SSH access: verify the host fingerprint through the hosting console first (§7); host-key checking is never disabled.
+SSH access: verify the host fingerprint through the hosting console first (§8); host-key checking is never disabled.
 `enforce` is proposed only after the report shows no unexplained
 open-to-closed change (docs/125 steps 1–6).
 
@@ -179,29 +179,57 @@ open-to-closed change (docs/125 steps 1–6).
   An exception that no longer matches, or another installed version, is itself a finding.
 - mobile `651ad63`: Plans shows the store's Arabic name when present (`displayName`), with the Latin name as fallback.
 
-## 6. Dependency advisories (high and critical; same on the base branch; not fixed yet)
+## 6. Dependency advisories (high and critical), updated 2026-12-09
 
-"Runtime" means installed as a production dependency. For the mobile app, a separate CI step checks only the modules
-that actually end up in the shipped bundles (`audit-shipped-deps.js`), and it passed.
+### 6.1 Fixed: patched versions within the ranges the parent packages already allow (lockfile only)
 
-| Repo | Package (installed) | Severity | Path | Reached by Dukan? | Fix |
+Each advisory's affected range was checked before updating. No `npm audit fix --force`, no downgrade, no major upgrade.
+
+| Repo | Package | Advisory | Affected | Patched in | Now |
 |---|---|---|---|---|---|
-| backend | ws 8.22.2 | high (DoS via pongs) | runtime, via puppeteer-core | client to our own headless Chrome only | **in-range → 8.23.x (necessary)** |
-| backend | unzipper 0.10.14 | high (zip slip) | runtime, via exceljs | no: `sheet-reader.ts` uses `xlsx.load` (jszip); unzipper is only in exceljs's streaming reader | override to 0.12.5, or keep with a documented exception |
-| backend | glob 7.2.3 / 10.4.5 | high (glob **CLI** `-c`) | runtime via archiver-utils; build via @nestjs/cli | no: the library API is not affected | none needed at runtime; comes with the @nestjs/cli 12 upgrade |
-| backend | exceljs 4.4.0 | high (by its dependencies) | runtime | as above | npm suggests 1.7.0, a **downgrade**; do not apply |
-| backend | cross-spawn | critical (Windows batch-file injection) | build/dev | build tooling only | in-range |
-| backend | @nestjs/cli 10, picomatch, tmp | high | build/dev | no | @nestjs/cli 12 (major), an **unrelated upgrade** |
-| mobile | zod 4.4.3 | high (memory, oversized collections) | production tree, but not shipped (CI: build and test tooling only) | no | in-range → 4.6.7 |
-| mobile | ws 7.5.13 / 8.22.1 | high | Metro/CLI dev server | no (not in the bundle) | in-range |
-| mobile | cross-spawn | critical | Expo CLI (build); fails `audit-shipped-deps.js`, which refuses any critical advisory, shipped or not | no (not in the bundle) | **in-range (necessary: it is the remaining mobile CI failure)** |
+| backend, mobile | cross-spawn | GHSA-ghv9-86vm-4v8m (critical), GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f | ≥7.0.0 <7.1.1 | 7.1.1 | 7.1.2 |
+| backend | ws (puppeteer-core) | GHSA-37g9-w4hg-h9qr | ≥8.0.0 <8.23.0 | 8.23.0 | 8.23.1 |
+| mobile | ws 7 and 8 (Metro, React Native dev middleware, Expo CLI, jsdom) | GHSA-37g9-w4hg-h9qr | ≥7.0.0 <7.5.14; ≥8.0.0 <8.23.0 | 7.5.14 / 8.23.0 | 7.5.14 / 8.23.1 |
+| mobile | zod | GHSA-mrhx-c7xc-m3w5 | <4.6.6 | 4.6.6 | 4.6.7 |
 
-**Necessary:** in-range bumps of cross-spawn (both repos) and backend ws; mobile ws and zod are low-risk, in-range, and good to include. Then either override unzipper to 0.12.5 or record a reviewed
-exception for it, because the backend gate (`--audit-level=high`, runtime) still fails on unzipper and glob without a
-major change.
-**Unrelated upgrades** (separate work): @nestjs/cli 12 and anything npm marks `isSemVerMajor`.
+Commits: backend `eb181dc`, mobile `35b023c`. Mobile now has **no** high or critical advisory (30 moderate/low remain).
 
-## 7. SSH access for §3
+### 6.2 Remaining, with no compatible fix (backend). The audit is not weakened; the backend gate stays red.
+
+| Package | Advisory | Where it runs | Exposure | Why not fixed | Proposed handling |
+|---|---|---|---|---|---|
+| unzipper 0.10.14 (via exceljs 4.4.0, the latest exceljs) | GHSA-2756-j7rr-9464, zip slip in path checks (≤0.12.3) | production API | The import path (`sheet-reader.ts`) uses `workbook.xlsx.load`, which reads the archive through jszip in memory. unzipper is only loaded by exceljs's streaming `WorkbookReader`, which Dukan does not use, and even that calls `Parse()`, never the `Extract()` that writes files. Uploaded spreadsheets therefore never reach the affected code. | An override to 0.12.5 was tested: `readSheet` still works, but exceljs's streaming reader breaks (`Cannot read properties of undefined (reading 'sheets')`; the same test passes on 0.10.14). That is not compatible. | Keep 0.10.14. Record a reviewed exception owned by the backend (a written decision, not a CI allowlist), and add a check that nothing imports `exceljs/lib/stream` or calls `unzipper`. Revisit when exceljs ships a fix, or replace exceljs's reader. |
+| exceljs 4.4.0 | reported only because of unzipper | production API | as above | npm proposes 1.7.0, a downgrade | as above |
+| @nestjs/cli 10.4.9, with glob 10.4.5 (pinned exactly), picomatch 4.0.1 (pinned by @angular-devkit/core 17) and tmp 0.0.33 (via inquirer) | glob GHSA-5j98-mcp5-4vw2 (CLI `-c`); picomatch GHSA-c2c7-rcm5-vvqj (ReDoS), GHSA-3v7f-55p6-f55p; tmp GHSA-ph9p-34f9-6g65 | **developer machines and CI**, for `nest build`/`nest start`; removed from the production image by `npm prune --omit=dev` | Runs with developer and CI-runner privileges, on our own repository's files and patterns, never on user input. glob's issue is in its command-line tool, which nest does not invoke. picomatch's ReDoS needs a hostile pattern. tmp's issue needs a hostile prefix. A compromised dependency or a malicious PR could reach them; untrusted input from users cannot. | 10.4.9 is the newest 10.x. The fix is @nestjs/cli 11.0.17+, which belongs with the Nest 11 framework: an unrelated major upgrade. | A separate Nest 10 → 11 upgrade task. Until then, CI runs only on trusted branches, as today. |
+
+## 7. Skipped backend suites (CI shows 28 skipped in "type-check, schema, tests")
+
+They skip because each needs something the plain `npx jest --ci` job does not provide. Every skip is a
+`describe.skip` chosen by an environment variable or a file being present.
+
+1. **Real-MySQL specs that CI runs in another job (23 whole suites, plus `payment-proofs`, which skips 7 of its 8 tests).** They need `*_ROOT_URL`/`*_APP_URL` for a throwaway
+   database. They skip in the unit job, and the "migrations, catalogue, identities, real-MySQL spec" job runs them
+   through `deploy/ci-database-gates.sh`. Examples: provisioning, payment proofs, sales baskets, staff invitations,
+   consent, trial add-ons, role change, account deletion. Covered: that job passed.
+2. **Real-MySQL specs that NO CI job runs (4 whole suites, plus `branch-requests`, which skips 23 of its 24 tests). These must run before release:**
+   - `billing/apple/apple-purchase.mysql.spec.ts`: Apple intents, transactions, restore and notifications on MySQL;
+   - `entitlement/branch-entitlement.mysql.spec.ts`: per-store access in mixed states (the docs/125 decisions);
+   - `platform/branch-requests.mysql.spec.ts`: stores added in the app;
+   - `platform/trial/automatic-trial.mysql.spec.ts`: the automatic trial;
+   - `notices/branch-notice.mysql.spec.ts`: notices per store.
+
+   Proposed: add them to `deploy/ci-database-gates.sh` with their own throwaway database, like the others.
+3. **Environment-bound.** The Apple sandbox suite is the 28th skipped suite in CI:
+   - `billing/apple/apple-sandbox.integration.spec.ts`: the **genuine Apple sandbox tests**. They need
+     `APPLE_SANDBOX_TESTS=1` and real App Store Connect keys. **Not yet run**; they wait for the §4 setup.
+   - `prisma/portal-site.spec.ts`: needs a writable `/srv/erp-production`. The CI unit job creates it, so it runs
+     there, and it skips on Windows.
+   - One block of `receiving-files/file-receiving.spec.ts`: a local 100-phone demo workbook on one developer machine.
+     The rest of the suite runs everywhere.
+
+Locally on Windows, 29 suites skip (the 28, plus `portal-site`), and two source-text specs (`acquisition`, `deploy-production`) fail only on Windows
+line endings. CI on Linux passes them.
+## 8. SSH access for §3
 
 The earlier read-only SSH check stopped at host-key verification. Before connecting:
 1. Read the server's host-key fingerprint from the hosting provider's console (the server's console, or the
