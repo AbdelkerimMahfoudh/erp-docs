@@ -211,14 +211,14 @@ They skip because each needs something the plain `npx jest --ci` job does not pr
    database. They skip in the unit job, and the "migrations, catalogue, identities, real-MySQL spec" job runs them
    through `deploy/ci-database-gates.sh`. Examples: provisioning, payment proofs, sales baskets, staff invitations,
    consent, trial add-ons, role change, account deletion. Covered: that job passed.
-2. **Real-MySQL specs that NO CI job runs (4 whole suites, plus `branch-requests`, which skips 23 of its 24 tests). These must run before release:**
+2. **Real-MySQL specs that no CI job ran (4 whole suites, plus `branch-requests`, which skipped 23 of its 24 tests). Since backend `3b430b0`/`beccef8` they run in step 11 of `deploy/ci-database-gates.sh`, one file at a time; 82 tests pass in CI:**
    - `billing/apple/apple-purchase.mysql.spec.ts`: Apple intents, transactions, restore and notifications on MySQL;
    - `entitlement/branch-entitlement.mysql.spec.ts`: per-store access in mixed states (the docs/125 decisions);
    - `platform/branch-requests.mysql.spec.ts`: stores added in the app;
    - `platform/trial/automatic-trial.mysql.spec.ts`: the automatic trial;
    - `notices/branch-notice.mysql.spec.ts`: notices per store.
 
-   Proposed: add them to `deploy/ci-database-gates.sh` with their own throwaway database, like the others.
+   They run one file at a time because three of them derive owner phones from the clock with the same `+2224` prefix: in parallel, two collided (`owner_identity_taken`) once.
 3. **Environment-bound.** The Apple sandbox suite is the 28th skipped suite in CI:
    - `billing/apple/apple-sandbox.integration.spec.ts`: the **genuine Apple sandbox tests**. They need
      `APPLE_SANDBOX_TESTS=1` and real App Store Connect keys. **Not yet run**; they wait for the §4 setup.
