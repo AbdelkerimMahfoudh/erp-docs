@@ -192,11 +192,11 @@ that actually end up in the shipped bundles (`audit-shipped-deps.js`), and it pa
 | backend | exceljs 4.4.0 | high (by its dependencies) | runtime | as above | npm suggests 1.7.0, a **downgrade**; do not apply |
 | backend | cross-spawn | critical (Windows batch-file injection) | build/dev | build tooling only | in-range |
 | backend | @nestjs/cli 10, picomatch, tmp | high | build/dev | no | @nestjs/cli 12 (major), an **unrelated upgrade** |
-| mobile | zod 4.4.3 | high (memory, oversized collections) | runtime, direct | not imported by app code (pulled in by Expo packages) | **in-range → 4.6.7 (necessary)** |
+| mobile | zod 4.4.3 | high (memory, oversized collections) | production tree, but not shipped (CI: build and test tooling only) | no | in-range → 4.6.7 |
 | mobile | ws 7.5.13 / 8.22.1 | high | Metro/CLI dev server | no (not in the bundle) | in-range |
-| mobile | cross-spawn | critical | Expo CLI (build) | no (not in the bundle) | **in-range (necessary for the CI gate, critical)** |
+| mobile | cross-spawn | critical | Expo CLI (build); fails `audit-shipped-deps.js`, which refuses any critical advisory, shipped or not | no (not in the bundle) | **in-range (necessary: it is the remaining mobile CI failure)** |
 
-**Necessary:** in-range bumps of ws, zod and cross-spawn. Then either override unzipper to 0.12.5 or record a reviewed
+**Necessary:** in-range bumps of cross-spawn (both repos) and backend ws; mobile ws and zod are low-risk, in-range, and good to include. Then either override unzipper to 0.12.5 or record a reviewed
 exception for it, because the backend gate (`--audit-level=high`, runtime) still fails on unzipper and glob without a
 major change.
 **Unrelated upgrades** (separate work): @nestjs/cli 12 and anything npm marks `isSemVerMajor`.
