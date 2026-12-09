@@ -135,7 +135,7 @@ The workflow step `npm audit --omit=dev --audit-level=high` is replaced by two s
 
 **Server-to-server:**
 7. App Store Server Notifications **Version 2**, with the same URL for Production and Sandbox:
-   `https://<api host>/v1/billing/apple/notifications`.
+   `https://<api host>/api/v1/billing/apple/notifications`.
 8. Users and Access → Integrations → **In-App Purchase** key: download the `.p8` once and note the Issuer ID and Key ID.
    Store the `.p8` as a secret file (`APPLE_IAP_KEY_PATH`). It never goes into env text, a commit or chat.
 9. Download Apple Root CA G3 into a folder (`APPLE_ROOT_CA_DIR`), so signed transactions can be verified.
@@ -175,6 +175,9 @@ The code (email verification at sign-up) is on backend `apple-iap` and **not dep
 Steps 3–5 need your go-ahead for a staging deployment.
 
 ## 4. Decisions to settle (D2, D3, D5)
+
+**Update 2026-12-09:** D2 and D3 are settled, and D5 has a settled policy. See docs/128 for what is built, the dated
+D5 examples, and the two proposals awaiting approval. The options below are kept as the record of the choice.
 
 All dates below are in one year, at the store's local time. "Locked" means the store is past its end date. Its data is
 kept and nothing is deleted.
