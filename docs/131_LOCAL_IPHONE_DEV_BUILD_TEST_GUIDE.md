@@ -86,7 +86,7 @@ cd "C:\wamp64\www\Dukan ERP\backend"; npx ts-node scripts/local-verification-cod
 
 | # | Do | Expect |
 |---|---|---|
-| S-1 | Register with an **email** (`you+1@dukan.test`) | Code screen; the helper prints the code; entering it lands in the new shop, on its trial |
+| S-1 | Register with an **email** (`you+1@fixtures.dukan.test`) | Code screen; the helper prints the code; entering it lands in the new shop, on its trial |
 | S-2 | Register with a **phone** (`+222 4x xx xx xx`) — the WhatsApp path | Same; the helper accepts the number as typed |
 | S-3 | Enter a wrong code 3+ times | Attempts limit message; a new code can be requested |
 | S-4 | Let a code expire, then use it | Refused; resend works |
@@ -111,17 +111,17 @@ cd "C:\wamp64\www\Dukan ERP\backend"; npx ts-node scripts/local-billing-fixtures
 ```powershell
 npx ts-node scripts/local-billing-fixtures.ts --apply
 ```
-Sign in as `<key>@dukan.test`. All rows are Sandbox test rows; a rerun leaves existing ones alone.
+Sign in as `<key>@fixtures.dukan.test`. All rows are Sandbox test rows; a rerun leaves existing ones alone.
 
 | Sign in as | Business | Check on Plans |
 |---|---|---|
-| `t1-paid@dukan.test` | [TEST - simulated Apple] 1 Paid 3 months | One paid range today → +3 months; seat offers for 1 and 3 months, 12 refused (needs renewal) |
-| `t2-split@dukan.test` | [TEST - simulated Apple] 2 Split coverage | **Three ranges**: Paid month 1 / Not paid month 2 (read-only) / Paid month 3 — never one "active until"; seats only inside month 1; purchase list shows month 2 refunded with removed days |
-| `t3-reversed@dukan.test` | [TEST - simulated Apple] 3 Refund reversed | One continuous range again; purchase list shows the refund and the **restored** dates |
-| `t4-in-gap@dukan.test` | [TEST - simulated Apple] 4 Inside a gap | Store **read-only now** (no grace), paid again from the date shown; selling refused, viewing allowed |
-| `t5-renew-soon@dukan.test` | [TEST - simulated Apple] 5 Renews soon | Ends in ~5 days; renewal reminder wording; renewing adds after the paid end |
-| `t6-held-seat@dukan.test` | [TEST - simulated Apple] 6 Held seat | A **held** 3-month seat: why it hasn't started, the paid end that would start it, its dates, and the refund note (Apple's form opens for the product's latest purchase — check the date Apple shows) |
-| `t7-seat@dukan.test` | [TEST - simulated Apple] 7 Active seat | One seat running with its own dates; store dates unchanged by it |
+| `t1-paid@fixtures.dukan.test` | [TEST - simulated Apple] 1 Paid 3 months | One paid range today → +3 months; seat offers for 1 and 3 months, 12 refused (needs renewal) |
+| `t2-split@fixtures.dukan.test` | [TEST - simulated Apple] 2 Split coverage | **Three ranges**: Paid month 1 / Not paid month 2 (read-only) / Paid month 3 — never one "active until"; seats only inside month 1; purchase list shows month 2 refunded with removed days |
+| `t3-reversed@fixtures.dukan.test` | [TEST - simulated Apple] 3 Refund reversed | One continuous range again; purchase list shows the refund and the **restored** dates |
+| `t4-in-gap@fixtures.dukan.test` | [TEST - simulated Apple] 4 Inside a gap | Store **read-only now** (no grace), paid again from the date shown; selling refused, viewing allowed |
+| `t5-renew-soon@fixtures.dukan.test` | [TEST - simulated Apple] 5 Renews soon | Ends in ~5 days; renewal reminder wording; renewing adds after the paid end |
+| `t6-held-seat@fixtures.dukan.test` | [TEST - simulated Apple] 6 Held seat | A **held** 3-month seat: why it hasn't started, the paid end that would start it, its dates, and the refund note (Apple's form opens for the product's latest purchase — check the date Apple shows) |
+| `t7-seat@fixtures.dukan.test` | [TEST - simulated Apple] 7 Active seat | One seat running with its own dates; store dates unchanged by it |
 
 On a fresh signup from §2 (trial): no seat is offered; buying a store month is offered.
 
