@@ -1,4 +1,4 @@
-# 131 — Local iPhone development build: setup and test guide
+﻿# 131 â€” Local iPhone development build: setup and test guide
 
 Date: 2026-12-10. Branches: backend and mobile `apple-iap`.
 
@@ -20,7 +20,7 @@ email or WhatsApp message, and the only Apple purchases are Sandbox ones.
 
 ### 1.1 Database and API (PC)
 1. Start WAMP (its MySQL service needs administrator rights, so I could not start it).
-2. Apply migrations 0139–0143 and start the API:
+2. Apply migrations 0139â€“0143 and start the API:
    ```powershell
    cd "C:\wamp64\www\Dukan ERP\backend"
    ```
@@ -32,14 +32,14 @@ email or WhatsApp message, and the only Apple purchases are Sandbox ones.
    ```
    Expect `API listening on 0.0.0.0:3010/api`.
 3. Windows Firewall: when asked, allow Node.js on **Private** networks (ports 3010 for the API, 8081 for Metro).
-4. From the iPhone's Safari, open `http://192.168.100.3:3010/api/v1/health` (or any API path) — any answer means the
+4. From the iPhone's Safari, open `http://192.168.100.3:3010/api/v1/health` (or any API path) â€” any answer means the
    phone reaches the PC. Both must be on the same Wi-Fi.
 
-### 1.2 Genuine Sandbox purchases (optional) — every prerequisite
-The seven fixture businesses (§4) use **simulated** Apple purchases and need none of this. A genuine Sandbox purchase
+### 1.2 Genuine Sandbox purchases (optional) â€” every prerequisite
+The seven fixture businesses (Â§4) use **simulated** Apple purchases and need none of this. A genuine Sandbox purchase
 from the phone needs **all** of:
 
-1. **App Store Connect → Business:** the Paid Apps Agreement active (tax and banking forms complete). Without it
+1. **App Store Connect â†’ Business:** the Paid Apps Agreement active (tax and banking forms complete). Without it
    StoreKit returns no products.
 2. **The 12 products** created as **non-renewing subscriptions** (docs/123 D1) with exactly these
    IDs, each with a price, at least one localization and a review screenshot, status at least *Ready to Submit*:
@@ -47,30 +47,30 @@ from the phone needs **all** of:
    New products can take a few hours to appear in Sandbox.
 3. **The App ID** `mr.tsxmr.dukanerp` with the In-App Purchase capability, and the development build signed for that
    bundle ID (the EAS development profile uses it).
-4. **A Sandbox tester** (App Store Connect → Users and Access → Sandbox), signed in on the iPhone under Settings →
-   Developer → Sandbox Apple Account (that menu appears once Developer Mode is on, §1.3). Never your real Apple Account.
+4. **A Sandbox tester** (App Store Connect â†’ Users and Access â†’ Sandbox), signed in on the iPhone under Settings â†’
+   Developer â†’ Sandbox Apple Account (that menu appears once Developer Mode is on, Â§1.3). Never your real Apple Account.
 5. **Backend:** `APPLE_BUNDLE_ID=mr.tsxmr.dukanerp`, `APPLE_ENVIRONMENT=Sandbox` (both already in the local `.env`), and
    Apple's root certificate **Apple Root CA - G3** from `https://www.apple.com/certificateauthority/` saved as
    `backend/.apple-root-ca/AppleRootCA-G3.cer` (folder git-ignored), then restart the API. Without it, buying answers
    "purchases not configured". `APPLE_SEATS_ENABLED=1` for seats.
 6. **Local limits:** the purchase is verified from the app's signed transaction, so granting works locally. Apple's
-   **server notifications** (refunds, reversals) need a public HTTPS URL and never reach a PC — refunds are only tested
+   **server notifications** (refunds, reversals) need a public HTTPS URL and never reach a PC â€” refunds are only tested
    through the fixtures here, or on staging.
 
 ### 1.3 The development build (EAS, because a Windows PC cannot build iOS)
 1. Commit `mobile/package.json` + `package-lock.json` (the `expo-dev-client` addition).
-2. Register the iPhone once — open the link it prints on the iPhone and install the profile:
+2. Register the iPhone once â€” open the link it prints on the iPhone and install the profile:
    ```powershell
    cd "C:\wamp64\www\Dukan ERP\mobile"
    ```
    ```powershell
    npx eas-cli device:create
    ```
-3. Build (signs in to your Apple Developer account when asked; ~15–25 min in the cloud):
+3. Build (signs in to your Apple Developer account when asked; ~15â€“25 min in the cloud):
    ```powershell
    npx eas-cli build --profile development --platform ios
    ```
-4. Open the build link on the iPhone, install, then Settings → Privacy & Security → **Developer Mode** → on (restart).
+4. Open the build link on the iPhone, install, then Settings â†’ Privacy & Security â†’ **Developer Mode** â†’ on (restart).
 5. Each test session, start Metro and scan the QR code with the iPhone camera:
    ```powershell
    npx expo start --dev-client
@@ -87,16 +87,16 @@ cd "C:\wamp64\www\Dukan ERP\backend"; npx ts-node scripts/local-verification-cod
 | # | Do | Expect |
 |---|---|---|
 | S-1 | Register with an **email** (`you+1@dukan.test`) | Code screen; the helper prints the code; entering it lands in the new shop, on its trial |
-| S-2 | Register with a **phone** (`+222 4x xx xx xx`) — the WhatsApp path | Same; the helper accepts the number as typed |
+| S-2 | Register with a **phone** (`+222 4x xx xx xx`) â€” the WhatsApp path | Same; the helper accepts the number as typed |
 | S-3 | Enter a wrong code 3+ times | Attempts limit message; a new code can be requested |
 | S-4 | Let a code expire, then use it | Refused; resend works |
 | S-5 | Sign out, sign back in | Works with the password chosen |
 
-Real email/WhatsApp delivery is **not** tested here — that needs staging with Brevo/WhatsApp configured.
+Real email/WhatsApp delivery is **not** tested here â€” that needs staging with Brevo/WhatsApp configured.
 
 ## 3. Plans in English, French and Arabic
 
-Switch language on the sign-in screen or in More → Appearance. Check each of §4's businesses in all three.
+Switch language on the sign-in screen or in More â†’ Appearance. Check each of Â§4's businesses in all three.
 
 - Every string translated (no raw keys like `plans.end.split`), no English left in FR/AR.
 - Arabic: right-to-left layout, dates readable, ranges in the right order, prices not mirrored wrongly.
@@ -104,7 +104,7 @@ Switch language on the sign-in screen or in More → Appearance. Check each of �
 
 ## 4. Store and seat eligibility, dates, renewal, held seats, split coverage
 
-Make the labelled businesses (after §1.1). The script lists them first; `--apply` asks for one password used by all:
+Make the labelled businesses (after Â§1.1). The script lists them first; `--apply` asks for one password used by all:
 ```powershell
 cd "C:\wamp64\www\Dukan ERP\backend"; npx ts-node scripts/local-billing-fixtures.ts
 ```
@@ -115,28 +115,28 @@ Sign in as `<key>@dukan.test`. All rows are Sandbox test rows; a rerun leaves ex
 
 | Sign in as | Business | Check on Plans |
 |---|---|---|
-| `t1-paid@dukan.test` | [TEST - simulated Apple] 1 Paid 3 months | One paid range today → +3 months; seat offers for 1 and 3 months, 12 refused (needs renewal) |
-| `t2-split@dukan.test` | [TEST - simulated Apple] 2 Split coverage | **Three ranges**: Paid month 1 / Not paid month 2 (read-only) / Paid month 3 — never one "active until"; seats only inside month 1; purchase list shows month 2 refunded with removed days |
+| `t1-paid@dukan.test` | [TEST - simulated Apple] 1 Paid 3 months | One paid range today â†’ +3 months; seat offers for 1 and 3 months, 12 refused (needs renewal) |
+| `t2-split@dukan.test` | [TEST - simulated Apple] 2 Split coverage | **Three ranges**: Paid month 1 / Not paid month 2 (read-only) / Paid month 3 â€” never one "active until"; seats only inside month 1; purchase list shows month 2 refunded with removed days |
 | `t3-reversed@dukan.test` | [TEST - simulated Apple] 3 Refund reversed | One continuous range again; purchase list shows the refund and the **restored** dates |
 | `t4-in-gap@dukan.test` | [TEST - simulated Apple] 4 Inside a gap | Store **read-only now** (no grace), paid again from the date shown; selling refused, viewing allowed |
 | `t5-renew-soon@dukan.test` | [TEST - simulated Apple] 5 Renews soon | Ends in ~5 days; renewal reminder wording; renewing adds after the paid end |
-| `t6-held-seat@dukan.test` | [TEST - simulated Apple] 6 Held seat | A **held** 3-month seat: why it hasn't started, the paid end that would start it, its dates, and the refund note (Apple's form opens for the product's latest purchase — check the date Apple shows) |
+| `t6-held-seat@dukan.test` | [TEST - simulated Apple] 6 Held seat | A **held** 3-month seat: why it hasn't started, the paid end that would start it, its dates, and the refund note (Apple's form opens for the product's latest purchase â€” check the date Apple shows) |
 | `t7-seat@dukan.test` | [TEST - simulated Apple] 7 Active seat | One seat running with its own dates; store dates unchanged by it |
 
-On a fresh signup from §2 (trial): no seat is offered; buying a store month is offered.
+On a fresh signup from Â§2 (trial): no seat is offered; buying a store month is offered.
 
-With §1.2 done, buy a store month with the Sandbox account on `t1-paid` → it is added **after** the paid end, once,
-even if you tap Restore. Refunds/reversals from Apple cannot reach a PC, which is why §4 uses fixtures for them.
+With Â§1.2 done, buy a store month with the Sandbox account on `t1-paid` â†’ it is added **after** the paid end, once,
+even if you tap Restore. Refunds/reversals from Apple cannot reach a PC, which is why Â§4 uses fixtures for them.
 
 ## 5. Existing shop features (regressions)
 
-Use a §2 shop on trial and `t1-paid`:
+Use a Â§2 shop on trial and `t1-paid`:
 
 - Add a product and stock (including an IMEI phone), edit, search; scan if you use it.
 - Sell: basket, payment, receipt; view it in Sales and the period view.
 - Partners/customers, money hub, agent reports/transactions where your shop type shows them.
 - Repairs or any other screen you use daily.
-- More → Settings, Appearance, notifications; sign out/in; a second user invitation.
+- More â†’ Settings, Appearance, notifications; sign out/in; a second user invitation.
 - On `t4-in-gap`: confirm the read-only store blocks changes but still shows data.
 
 Note anything that looks different from the current production app.
