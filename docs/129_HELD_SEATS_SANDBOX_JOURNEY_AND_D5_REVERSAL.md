@@ -1,5 +1,9 @@
 # 129 — Held seat purchases (R1), the Sandbox test journey, and D5 reversal options (2026-12-10)
 
+> **Corrections (2026-12-10, see docs/130):** one console administrator is enough to open, confirm or refuse a proof
+> (S5 uses one account); Apple's refund sheet cannot be pointed at a given held transaction (§1.1 item 5 now says so
+> before it opens); D5 Option 1 is built (docs/130), so §3 is history.
+
 **Status:** R1 is built on the `apple-iap` branches. Seats are still **not on sale** (`APPLE_SEATS_ENABLED` is unset
 everywhere). D5 is **not built**: §3 sets out its two reversal options for a choice.
 Nothing is deployed or submitted, and production accounts are unchanged.
@@ -42,8 +46,11 @@ Notation:
    refund request sheet (StoreKit `beginRefundRequest`, via expo-iap `beginRefundRequestIOS`).
    - If the sheet can't open, the message gives the iPhone Settings path. No website address, as the app's access
      boundary requires.
-   - Limitation: the sheet acts on the latest transaction of that product. If an Owner holds two purchases of the same
-     seat product, Apple decides which one the request is for.
+   - Limitation (verified 2026-12-10 in the OpenIAP Apple source used by expo-iap): `beginRefundRequestIOS(sku)`
+     takes the product's **latest** transaction (`Product.latestTransaction`), and no call accepts a transaction ID.
+     StoreKit itself has `Transaction.beginRefundRequest(for: transactionID, in:)`, but expo-iap does not expose it.
+     So Plans says, **before** the button, that Apple's form opens for the most recent purchase of that seat product
+     and that the Owner should check the date Apple shows; it never implies the held purchase is selected.
 6. **Refund while held.**
    - Apple's REFUND notification makes the row `refunded`, which is final: no renewal or redelivery activates it.
    - If Apple **reverses** that refund, the row goes back to **held**, never to `granted` without a seat. It is
@@ -102,7 +109,7 @@ production-server Sandbox mode (App Review) is tested on MySQL only. The staging
 | S2 | Seat section: 1 month offered with its dates; 3 and 12 months say renew first | `seat-offers`: `[1 ✓, 3 ✗, 12 ✗]` |
 | S3 | Buy **Seat · 1 month**; the confirmation shows the dates | one `seat_allocations` row: `kind=seat`, `status=granted`, `monthly_amount=0`, the dates shown, `apple_transaction_id` set |
 | S4 | Add staff to fill the seat | the seat limit is the store's included seats + 1 |
-| S5 (held) | Sandbox tester with **Interrupted Purchases** on (App Store Connect → Sandbox → tester). Start **Seat · 1 month** and stop at the interruption. On staging, refuse a website proof that had opened time on this store (two-person review, docs/122), so its months are taken back. Complete the interrupted purchase. | `apple_transactions.status=rejected`, `reject_reason=seat_coverage_changed`; Plans shows the held notice and the refund button |
+| S5 (held) | Sandbox tester with **Interrupted Purchases** on (App Store Connect → Sandbox → tester). Start **Seat · 1 month** and stop at the interruption. With the one staging console administrator, refuse a website proof that had opened time on this store, so its months are taken back. Complete the interrupted purchase. | `apple_transactions.status=rejected`, `reject_reason=seat_coverage_changed`; Plans shows the held notice and the refund button |
 | S6 (renewal) | Buy **Electronics · 1 month** again | in the same request the held seat becomes `granted`, with a `seat_allocations` row starting at that moment for 1 month; the notice is gone |
 | S7 (refund while held) | Repeat S5, then tap **Ask Apple for a refund** and submit in Apple's sheet | Apple's REFUND notification sets `status=refunded`; a later store purchase grants nothing |
 | S8 (restore) | Delete and reinstall; sign in; Restore purchases | nothing is granted twice; held, refunded and granted purchases are reported as they are |
@@ -193,7 +200,6 @@ The account and credential list in docs/128 §6 still applies. In addition:
 |---|---|---|
 | 1 | You | On at least one Sandbox tester, enable **Interrupted Purchases** for S5 (App Store Connect → Users and Access → Sandbox → the tester) |
 | 2 | You | Staging `api.env`: `APPLE_SEATS_ENABLED=1`, **on staging only**, for the device test |
-| 3 | You | A second staging console administrator, so a website proof can be refused through the two-person review in S5 |
-| 4 | You | Go-ahead for a staging deployment of `apple-iap`: migrations 0139–0142, the sign-up code, the seat code |
-| 5 | You | The rotated Brevo key and a verified sender domain for the email tests (docs/127 §3) |
-| 6 | You | Read the Mauritania storefront prices in App Store Connect before any product price is saved (docs/128 §1) |
+| 3 | You | Go-ahead for a staging deployment of `apple-iap`: migrations 0139–0143, the sign-up code, the seat code |
+| 4 | You | The rotated Brevo key and a verified sender domain for the email tests (docs/127 §3) |
+| 5 | You | Read the Mauritania storefront prices in App Store Connect before any product price is saved (docs/128 §1) |
