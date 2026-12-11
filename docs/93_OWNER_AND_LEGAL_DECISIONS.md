@@ -54,7 +54,7 @@ what turns it to `approved`; no session may do that on TSX-MR's behalf.
 
 | # | Decision | Options | What it blocks |
 | --- | --- | --- | --- |
-| O-A7 / F01 | **Account deletion cannot complete in production**: codes go only by WhatsApp, which is off; email never carries a deletion code, so an email-only login cannot delete at all (D110) | (a) enable and prove WhatsApp; (b) also allow an email deletion code (backend + app change); (c) both | external TestFlight review risk; App Store (5.1.1(v)) |
+| O-A7 / F01 | **Account deletion cannot complete in production**: codes go only by WhatsApp, which is off; email never carries a deletion code, so an email-only login cannot delete at all (D110) | (a) enable and prove WhatsApp; (b) also allow an email deletion code (backend + app change); (c) both — **decided 2026-12-11: (b) for an account with no verified WhatsApp number** (migration 0144); a verified number stays the channel | external TestFlight review risk; App Store (5.1.1(v)) |
 | F02 | A person who can no longer sign in (deactivated staff, cancelled invitee, a business the platform cancelled) has no erasure path | (a) a support-handled, verified request procedure; (b) a platform-side erasure tool; (c) state the limit in the policy | App Store; privacy law |
 | L-1 | The in-app **Terms** page (opened from the app) describes how access is priced and paid outside the app, with no link or button | (a) keep — a legal text, not a call to action; (b) an in-app terms variant without the access-and-payment section | App Review risk (3.1.1) |
 | L-2 / F13 | Receipt photos keep their EXIF metadata (possibly GPS) | (a) strip metadata on upload (recommended; a backend change); (b) declare it in the policy and App Privacy | the App Privacy "Location" answer |

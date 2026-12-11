@@ -131,7 +131,7 @@ covered by the service tests.
 - **Email**: a provider boundary like WhatsApp's — `disabled` (default), `development-log` (refused in production),
   `resend` (inert without `RESEND_API_KEY` and `EMAIL_FROM`; https only). Approved EN/FR/AR text for contact
   verification; password recovery and security alerts have text but **no flow exists** to send them; invitations go out
-  as a verification code; **deletion codes stay WhatsApp-only** (email deletion codes are not approved). Failures are
+  as a verification code; **deletion codes stay WhatsApp-only** (email deletion codes are not approved; superseded 2026-12-11 by 0144: an account with no verified WhatsApp number gets its deletion code by email). Failures are
   classified, a temporary one retried once under the same idempotency key, the result recorded on the code's row, and a
   code that could not be sent is dead at once and never shown. Contact-verification codes are HMAC-SHA256 under
   `OTP_PEPPER`. **No provider is connected.** SPF, DKIM and DMARC for the sending domain are prerequisites (`docs/64`).
