@@ -13,7 +13,8 @@
 > - **DNS:** the Cloudflare A record `staging-api.tsxmr.com` was deleted the same day, and so were the browser-test
 >   hosts `erp-test.tsxmr.com` and `dukan-test.tsxmr.com` (docs/102; their `/srv/erp-web` content no longer existed).
 >   Their edge sites `test-app.caddy`/`test-console.caddy` were moved out of `web/enabled/` to
->   `/home/tsxmr-admin/*.caddy.removed`. The `TEST_*` lines in production's `stack.env` are left, unused.
+>   `/home/tsxmr-admin/*.caddy.removed`. The four `TEST_*` lines were removed from production's `stack.env`
+>   (copy: `backups/stack.env.pre-test-sites-removal-20261212`); the compose file defaults them to empty.
 > - **Not changed:** the Brevo key staging used is the one production now uses, so it stays. The `deploy/staging/` code stays in the
 >   backend repo: production's smoke test runs `deploy/staging/smoke.mjs`.
 >
