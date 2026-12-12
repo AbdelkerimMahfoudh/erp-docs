@@ -10,8 +10,8 @@
 >   `backups/stack.env.pre-staging-removal-20261212`), so production's scripts again refuse to run beside a staging stack.
 > - **Deleted:** containers `erp-staging-api-1`/`-db-1`, volumes `erp-staging_db-data`/`_uploads`, networks
 >   `erp-staging_edge`/`_internal`, images `erp-api(-tools):72075b1d…` and `mysql:8.4`, and `/srv/erp-staging`.
-> - **Not changed:** the Cloudflare A record `staging-api.tsxmr.com` still points at the server (nothing answers it);
->   the Brevo key staging used is the one production now uses, so it stays. The `deploy/staging/` code stays in the
+> - **DNS:** the Cloudflare A record `staging-api.tsxmr.com` was deleted the same day.
+> - **Not changed:** the Brevo key staging used is the one production now uses, so it stays. The `deploy/staging/` code stays in the
 >   backend repo: production's smoke test runs `deploy/staging/smoke.mjs`.
 >
 > The rest of this document describes staging as it was.
