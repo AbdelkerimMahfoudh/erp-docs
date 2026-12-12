@@ -1,5 +1,21 @@
 # 132 — Staging for `apple-iap` on the production host (2026-12-11)
 
+> **Removed 2026-12-12 (docs/93 O-A9).** Staging no longer exists; production is the only environment. What was done:
+> - **Final copy:** the staging database dump, `/srv/erp-staging` (env, secrets, backups; not the source) and the
+>   (empty) uploads volume were archived into one file, encrypted to production's backup age recipients:
+>   `C:\Users\HP\.tsxmr\backups\erp-staging-final-20261212T113856Z.tar.age` (sha256 `77f56307…3c71`).
+> - **Route:** `staging-api.caddy` moved out of `/srv/erp-production/web/enabled/` (kept as
+>   `/home/tsxmr-admin/staging-api.caddy.removed`); production's edge restarted (live reload is off).
+> - **Guard back on:** `ALLOW_SHARED_STAGING` removed from production's `stack.env` (copy:
+>   `backups/stack.env.pre-staging-removal-20261212`), so production's scripts again refuse to run beside a staging stack.
+> - **Deleted:** containers `erp-staging-api-1`/`-db-1`, volumes `erp-staging_db-data`/`_uploads`, networks
+>   `erp-staging_edge`/`_internal`, images `erp-api(-tools):72075b1d…` and `mysql:8.4`, and `/srv/erp-staging`.
+> - **Not changed:** the Cloudflare A record `staging-api.tsxmr.com` still points at the server (nothing answers it);
+>   the Brevo key staging used is the one production now uses, so it stays. The `deploy/staging/` code stays in the
+>   backend repo: production's smoke test runs `deploy/staging/smoke.mjs`.
+>
+> The rest of this document describes staging as it was.
+
 Staging runs on the production server (tsxmr-app-01, 178.104.245.227) because no second server is funded. It shares only
 the machine and production's edge (Caddy); its database, users, secrets, storage and hostname are its own. No secret is
 in this document or in git.
